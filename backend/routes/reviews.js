@@ -9,11 +9,11 @@ const db = require('../db');
 router.get('/', auth, async (req, res) => {
   try {
     // Asumo que la tabla de reseñas se llama 'reseñas' y tiene una columna 'usuario_id'
-    const sql = 'SELECT * FROM reseñas WHERE usuario_id = ?';
+    const sql = 'SELECT * FROM reviews WHERE user_id = ?';
     const [results] = await db.promise().query(sql, [req.user.id]);
     res.json(results);
   } catch (err) {
-    console.error('Error al obtener reseñas:', err.message);
+    console.error('Error al obtener reseña:', err.message);
     res.status(500).send('Error en el servidor');
   }
 });
@@ -23,10 +23,10 @@ router.get('/', auth, async (req, res) => {
 // @access  Private
 router.post('/', auth, async (req, res) => {
   try {
-    const { restaurante, calificacion, comentario } = req.body;
-    const newReview = { restaurante, calificacion, comentario, usuario_id: req.user.id };
+    const { restaurant_name, rating, comment } = req.body;
+    const newReview = { restaurant_name, rating, comment, user_id: req.user.id };
 
-    const sql = 'INSERT INTO reseñas SET ?';
+    const sql = 'INSERT INTO reviews SET ?';
     const [result] = await db.promise().query(sql, newReview);
 
     res.json({ id: result.insertId, ...newReview });
@@ -41,18 +41,18 @@ router.post('/', auth, async (req, res) => {
 // @access  Private
 router.put('/:id', auth, async (req, res) => {
   try {
-    const { restaurante, calificacion, comentario } = req.body;
+    const { restaurant_name, rating, comment } = req.body;
     const reviewId = req.params.id;
 
     // Primero, verificamos que la reseña pertenezca al usuario
-    const checkSql = 'SELECT * FROM reseñas WHERE id = ? AND usuario_id = ?';
+    const checkSql = 'SELECT * FROM reviews WHERE id = ? AND user_id = ?';
     const [results] = await db.promise().query(checkSql, [reviewId, req.user.id]);
 
     if (results.length === 0) return res.status(401).json({ msg: 'No autorizado' });
 
     // Si pertenece, la actualizamos
-    const updateSql = 'UPDATE reseñas SET restaurante = ?, calificacion = ?, comentario = ? WHERE id = ?';
-    await db.promise().query(updateSql, [restaurante, calificacion, comentario, reviewId]);
+    const updateSql = 'UPDATE reviews SET restaurant_name = ?, rating = ?, comment = ? WHERE id = ?';
+    await db.promise().query(updateSql, [restaurant_name, rating, comment, reviewId]);
     res.json({ msg: 'Reseña actualizada' });
   } catch (err) {
     console.error('Error al actualizar reseña:', err.message);
@@ -68,12 +68,12 @@ router.delete('/:id', auth, async (req, res) => {
     const reviewId = req.params.id;
 
     // Verificamos que la reseña pertenezca al usuario antes de borrarla
-    const checkSql = 'SELECT * FROM reseñas WHERE id = ? AND usuario_id = ?';
+    const checkSql = 'SELECT * FROM reviews WHERE id = ? AND user_id = ?';
     const [results] = await db.promise().query(checkSql, [reviewId, req.user.id]);
 
     if (results.length === 0) return res.status(401).json({ msg: 'No autorizado' });
 
-    const deleteSql = 'DELETE FROM reseñas WHERE id = ?';
+    const deleteSql = 'DELETE FROM reviews WHERE id = ?';
     await db.promise().query(deleteSql, [reviewId]);
     res.json({ msg: 'Reseña eliminada' });
   } catch (err) {

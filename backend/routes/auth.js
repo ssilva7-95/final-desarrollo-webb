@@ -8,19 +8,19 @@ const router = express.Router();
 // @desc    Registrar un nuevo usuario
 // @access  Public
 router.post('/register', async (req, res) => {
-  const { email, password } = req.body;
+  const { username, email, password } = req.body;
 
   try {
-    if (!email || !password) {
-      return res.status(400).json({ msg: 'Por favor, ingrese todos los campos' });
+    if (!username || !email || !password) {
+      return res.status(400).json({ msg: 'Por favor, ingrese nombre de usuario, email y contraseña' });
     }
 
     // 1. Verificar si el usuario ya existe
-    const checkUserSql = 'SELECT email FROM users WHERE email = ?';
-    const [existingUsers] = await db.promise().query(checkUserSql, [email]);
+    const checkUserSql = 'SELECT username, email FROM users WHERE username = ? OR email = ?';
+    const [existingUsers] = await db.promise().query(checkUserSql, [username, email]);
 
     if (existingUsers.length > 0) {
-      return res.status(400).json({ msg: 'El usuario ya existe' });
+      return res.status(400).json({ msg: 'El nombre de usuario o el email ya están en uso' });
     }
 
     // 2. Encriptar la contraseña
@@ -28,7 +28,7 @@ router.post('/register', async (req, res) => {
     const hashedPassword = await bcrypt.hash(password, salt);
 
     // 3. Guardar el nuevo usuario en la base de datos
-    const newUser = { email, password: hashedPassword };
+    const newUser = { username, email, password: hashedPassword };
     const insertSql = 'INSERT INTO users SET ?';
     await db.promise().query(insertSql, newUser);
 
@@ -44,18 +44,18 @@ router.post('/register', async (req, res) => {
 // @desc    Autenticar usuario y obtener token
 // @access  Public
 router.post('/login', async (req, res) => { // 1. Convertimos la función a async
-  const { email, password } = req.body;
+  const { identifier, password } = req.body; // Usaremos 'identifier' para username o email
 
   try {
-    if (!email || !password) {
+    if (!identifier || !password) {
       return res.status(400).json({ msg: 'Por favor, ingrese todos los campos' });
     }
 
-    // Apuntamos a la tabla 'users'
-    const sql = 'SELECT * FROM users WHERE email = ?';
+    // Buscamos al usuario por username O por email
+    const sql = 'SELECT * FROM users WHERE username = ? OR email = ?';
     
     // 2. Usamos .promise() para poder usar await con la base de datos
-    const [results] = await db.promise().query(sql, [email]);
+    const [results] = await db.promise().query(sql, [identifier, identifier]);
 
     if (results.length === 0) {
       return res.status(400).json({ msg: 'Credenciales inválidas' });

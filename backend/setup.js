@@ -1,7 +1,7 @@
-const mysql = require('mysql2');
-const config = require('./config');
+let mysql = require('mysql2');
+let config = require('./config');
 
-const connection = mysql.createConnection({
+let connection = mysql.createConnection({
     host: config.db.host,
     user: config.db.user,
     password: config.db.password
@@ -29,10 +29,11 @@ connection.connect((err) => {
                 return;
             }
 
-            const usersTableQuery = `
+            let usersTableQuery = `
                 CREATE TABLE IF NOT EXISTS users (
                     id INT AUTO_INCREMENT PRIMARY KEY,
                     username VARCHAR(255) NOT NULL UNIQUE,
+                    email VARCHAR(255) NOT NULL UNIQUE,
                     password VARCHAR(255) NOT NULL
                 )
             `;
@@ -45,7 +46,7 @@ connection.connect((err) => {
                 }
                 console.log('Users table created or already exists.');
 
-                const reviewsTableQuery = `
+                let reviewsTableQuery = `
                     CREATE TABLE IF NOT EXISTS reviews (
                         id INT AUTO_INCREMENT PRIMARY KEY,
                         restaurant_name VARCHAR(255) NOT NULL,

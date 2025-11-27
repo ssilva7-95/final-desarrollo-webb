@@ -1,9 +1,9 @@
 require('dotenv').config();
-const express = require('express');
-const cors = require('cors');
-const db = require('./db');
+let express = require('express');
+let cors = require('cors');
+let db = require('./db');
 
-const app = express();
+let app = express();
 
 // Conectar a la base de datos
 db.connect((err) => {
@@ -22,6 +22,6 @@ app.use(express.json()); // Permite al servidor entender JSON
 app.use('/api/auth', require('./routes/auth'));
 app.use('/api/reviews', require('./routes/reviews'));
 
-const PORT = process.env.PORT || 5000;
+let PORT = process.env.PORT || 5000;
 
 app.listen(PORT, () => console.log(`Servidor corriendo en el puerto ${PORT}`));

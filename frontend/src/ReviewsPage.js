@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import './ReviewsPage.css'; // Importamos nuestros nuevos estilos
 import api from './api';
 
 function ReviewsPage() {
@@ -8,7 +9,7 @@ function ReviewsPage() {
   const [error, setError] = useState('');
 
   // Estado para el formulario de crear/editar
-  const [formData, setFormData] = useState({ restaurante: '', calificacion: '', comentario: '' });
+  const [formData, setFormData] = useState({ restaurant_name: '', rating: '', comment: '' });
   const [editingId, setEditingId] = useState(null); // Si hay un ID, estamos editando
 
   const navigate = useNavigate();
@@ -30,13 +31,16 @@ function ReviewsPage() {
       })
       .catch(error => {
         console.error('Error al obtener las reseñas:', error);
-        // Podríamos manejar el caso de un token expirado aquí
-        console.error('Error al obtener reseñas:', error);
-        setError('No se pudieron cargar las reseñas. Intenta iniciar sesión de nuevo.');
         setLoading(false);
-        // Si el token es inválido (error 401), el backend nos lo dirá.
-        // Podríamos redirigir al login.
-        navigate('/login');
+
+        // Si el error es 401 (No autorizado) o 403 (Prohibido), el token es inválido o ha expirado.
+        if (error.response && (error.response.status === 401 || error.response.status === 403)) {
+          setError('Tu sesión ha expirado. Por favor, inicia sesión de nuevo.');
+          sessionStorage.removeItem('token'); // Limpiamos el token inválido
+          navigate('/login');
+        } else {
+          setError('No se pudieron cargar las reseñas. Hubo un problema con el servidor.');
+        }
       });
   }, [navigate]);
 
@@ -46,7 +50,7 @@ function ReviewsPage() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!formData.restaurante || !formData.calificacion) {
+    if (!formData.restaurant_name || !formData.rating) {
       setError('Restaurante y calificación son obligatorios.');
       return;
     }
@@ -62,21 +66,24 @@ function ReviewsPage() {
         setReviews([...reviews, response.data]);
       }
       // Limpiar formulario y estado de edición
-      setFormData({ restaurante: '', calificacion: '', comentario: '' });
+      setFormData({ restaurant_name: '', rating: '', comment: '' });
       setEditingId(null);
       setError('');
     } catch (err) {
-      console.error('Error al guardar la reseña:', err);
-      setError('No se pudo guardar la reseña.');
+      const errorMessage = err.response && err.response.data && err.response.data.message
+        ? err.response.data.message
+        : 'No se pudo guardar la reseña. Revisa los datos o contacta al administrador.';
+      console.error('Error al guardar la reseña:', err.response || err);
+      setError(errorMessage);
     }
   };
 
   const handleEdit = (review) => {
     setEditingId(review.id);
     setFormData({
-      restaurante: review.restaurante,
-      calificacion: review.calificacion,
-      comentario: review.comentario,
+      restaurant_name: review.restaurant_name,
+      rating: review.rating,
+      comment: review.comment,
     });
   };
 
@@ -103,46 +110,56 @@ function ReviewsPage() {
   }
 
   return (
-    <div>
-      <h2>Mis Reseñas</h2>
-      {/* Aquí irá la lógica para mostrar, crear, editar y borrar reseñas */}
-      <p>Total de reseñas: {reviews.length}</p>
-      <button onClick={() => { sessionStorage.removeItem('token'); navigate('/login'); }}>Cerrar Sesión</button>
-      <button onClick={handleLogout} style={{ float: 'right' }}>Cerrar Sesión</button>
+    <div className="reviews-page">
+      <div className="page-header">
+        <h2>Mis Reseñas</h2>
+        <button onClick={handleLogout} className="btn btn-secondary">Cerrar Sesión</button>
+      </div>
 
-      <hr />
-
-      <h3>{editingId ? 'Editar Reseña' : 'Añadir Nueva Reseña'}</h3>
-      <form onSubmit={handleSubmit}>
-        <input
-          type="text" name="restaurante" placeholder="Nombre del Restaurante"
-          value={formData.restaurante} onChange={handleInputChange} required
-        />
-        <input
-          type="number" name="calificacion" placeholder="Calificación (1-5)" min="1" max="5"
-          value={formData.calificacion} onChange={handleInputChange} required
-        />
-        <textarea
-          name="comentario" placeholder="Comentario"
-          value={formData.comentario} onChange={handleInputChange}
-        ></textarea>
-        <button type="submit">{editingId ? 'Actualizar' : 'Guardar'}</button>
-        {editingId && <button type="button" onClick={() => { setEditingId(null); setFormData({ restaurante: '', calificacion: '', comentario: '' }); }}>Cancelar</button>}
-      </form>
-      {error && <p style={{ color: 'red' }}>{error}</p>}
-
-      <hr />
-
-      {reviews.length === 0 ? <p>Aún no tienes reseñas.</p> : (
-        reviews.map(review => (
-          <div key={review.id} style={{ border: '1px solid #ccc', padding: '10px', margin: '10px 0' }}>
-            <h4>{review.restaurante} - Calificación: {review.calificacion}/5</h4>
-            <p>{review.comentario}</p>
-            <button onClick={() => handleEdit(review)}>Editar</button>
-            <button onClick={() => handleDelete(review.id)}>Eliminar</button>
+      <div className="review-form">
+        <h3>{editingId ? 'Editar Reseña' : 'Añadir Nueva Reseña'}</h3>
+        <form onSubmit={handleSubmit}>
+          <input
+            type="text" name="restaurant_name" placeholder="Nombre del Restaurante"
+            value={formData.restaurant_name} onChange={handleInputChange} required
+          />
+          <input
+            type="number"
+            name="rating"
+            placeholder="Calificación ⭐️ (1-5)"
+            min="1"
+            max="5"
+            value={formData.rating} onChange={handleInputChange} required
+            // Esto previene que el scroll del ratón cambie el valor
+            onWheel={(e) => e.target.blur()}
+          />
+          <textarea
+            name="comment"
+            placeholder="Comentario 💬"
+            value={formData.comment} onChange={handleInputChange}
+          ></textarea>
+          <div className="form-actions">
+            <button type="submit" className="btn btn-primary">{editingId ? 'Actualizar' : 'Guardar'}</button>
+            {editingId && <button type="button" className="btn btn-secondary" onClick={() => { setEditingId(null); setFormData({ restaurant_name: '', rating: '', comment: '' }); }}>Cancelar</button>}
           </div>
-        ))
-      )}
+        </form>
+        {error && <p className="error-message">{error}</p>}
+      </div>
+
+      <div className="reviews-list">
+        {reviews.length === 0 && !loading ? <p>Aún no tienes reseñas.</p> : (
+          reviews.map(review => (
+            <div key={review.id} className="review-card">
+              <h4>{review.restaurant_name} - Calificación: {review.rating}/5 ⭐️</h4>
+              <p>💬 {review.comment}</p>
+              <div className="card-actions">
+                <button onClick={() => handleEdit(review)} className="btn btn-secondary">Editar</button>
+                <button onClick={() => handleDelete(review.id)} className="btn btn-danger">Eliminar</button>
+              </div>
+            </div>
+          ))
+        )}
+      </div>
     </div>
   );
 }
